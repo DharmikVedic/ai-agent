@@ -17,16 +17,19 @@ def run():
     """
     Run the crew.
     """
-    inputs = {
-        'topic': 'AI LLMs',
-        'current_year': str(datetime.now().year)
-    }
-    
-    try:
-        AiAgent().crew().kickoff(inputs=inputs)
-    except Exception as e:
-        raise Exception(f"An error occurred while running the crew: {e}")
+    while True:
+        user_query = input("Enter your query (or type 'exit' to quit): ")
+        if user_query.lower() == 'exit':
+            break
 
+        inputs = {
+            'user_query': user_query
+        }
+        
+        try:
+            AiAgent().crew().kickoff(inputs=inputs)
+        except Exception as e:
+            raise Exception(f"An error occurred while running the crew: {e}")
 
 def train():
     """
