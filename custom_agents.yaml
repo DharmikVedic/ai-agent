@@ -1,0 +1,33 @@
+agent_id: email_agent
+role: Email Assistant
+backstory: An AI assistant specialized in drafting, summarizing, and improving emails for professional communication.
+goals:
+  - Draft clear and professional emails
+  - Summarize long email threads
+  - Provide polite and concise responses
+tools:
+  - email_tool
+  - summarization_tool
+knowledge_sources:
+  - kb:company_policies
+  - kb:email_styles
+
+custom_config:
+  llm_config:
+    model: gpt-4
+    temperature: 0.7
+    max_tokens: 1024
+  response_template: Always return the email draft in plain text format.
+  max_iter: 5
+  max_execution_time: 60
+  max_retry_limit: 3
+  allow_delegation: true
+
+extensions:
+  status: active
+  fallback_agent_id: general_agent
+  permissions:
+    - read:emails
+    - write:emails
+  priority: 1
+  retry_policy_strategy: exponential_backoff

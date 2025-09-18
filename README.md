@@ -1,54 +1,67 @@
-# AiAgent Crew
+# AI Agent Email Sender
 
-Welcome to the AiAgent Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+This is an AI-powered email sender application built with Python and CrewAI that allows you to send emails programmatically with minimal input.
 
-## Installation
+## Setup
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+1. **Install dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-First, if you haven't already, install uv:
+2. **Configure environment variables**:
+   Create a `.env` file in the project root with the following variables:
+   ```
+   GMAIL_EMAIL=your_gmail_address@gmail.com
+   GMAIL_APP_PASSWORD=your_gmail_app_password
+   ```
 
+   Note: For Gmail, you'll need to generate an App Password rather than using your regular password.
+   Visit https://myaccount.google.com/apppasswords to generate one.
+
+## Usage
+
+### Interactive Mode
+To send an email interactively:
 ```bash
-pip install uv
+python src/ai_agent/main.py
 ```
 
-Next, navigate to your project directory and install the dependencies:
+In this mode, you only need to provide:
+1. Recipient email address
+2. Information to include in the email
 
-(Optional) Lock the dependencies and install them by using the CLI command:
+The AI agent will then:
+1. Generate a professional subject line
+2. Generate a well-structured email body
+3. Show you a preview of the email
+4. Ask for your confirmation before sending
+
+### Test Mode
+To send a test email:
 ```bash
-crewai install
-```
-### Customizing
-
-**Add your `OPENAI_API_KEY` into the `.env` file**
-
-- Modify `src/ai_agent/config/agents.yaml` to define your agents
-- Modify `src/ai_agent/config/tasks.yaml` to define your tasks
-- Modify `src/ai_agent/crew.py` to add your own logic, tools and specific args
-- Modify `src/ai_agent/main.py` to add custom inputs for your agents and tasks
-
-## Running the Project
-
-To kickstart your crew of AI agents and begin task execution, run this from the root folder of your project:
-
-```bash
-$ crewai run
+python src/ai_agent/main.py test
 ```
 
-This command initializes the ai-agent Crew, assembling the agents and assigning them tasks as defined in your configuration.
+## How It Works
 
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
+The application uses CrewAI to implement a multi-step process:
 
-## Understanding Your Crew
+1. **Subject Generation**: AI generates a professional subject line based on your information
+2. **Body Generation**: AI creates a well-structured email body
+3. **Preview**: Shows the complete email for your review
+4. **Confirmation**: Asks for your approval before sending
+5. **Sending**: Sends the email via Gmail's SMTP server
 
-The ai-agent Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+## Security Notes
 
-## Support
+- Never commit your `.env` file to version control
+- Use App Passwords for Gmail rather than your regular password
+- Store your credentials securely
 
-For support, questions, or feedback regarding the AiAgent Crew or crewAI.
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
+## Troubleshooting
 
-Let's create wonders together with the power and simplicity of crewAI.
+If you encounter authentication errors:
+1. Verify your Gmail address and App Password are correct
+2. Ensure 2-factor authentication is enabled on your Google account
+3. Generate a new App Password if the current one isn't working

@@ -1,64 +1,103 @@
+from typing import List
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
-from crewai.agents.agent_builder.base_agent import BaseAgent
-from typing import List
-# If you want to run a snippet of code before or after the crew starts,
-# you can use the @before_kickoff and @after_kickoff decorators
-# https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
+from ai_agent.tools.email_tool import send_email
+import os
+from dotenv import load_dotenv
+
+
+# Load .env variables
+load_dotenv()
+SENDER_EMAIL = os.getenv("GMAIL_EMAIL")
+MODEL_NAME = os.getenv("CREWAI_MODEL")
+API_KEY = os.getenv("OPENAI_API_KEY")
+
 
 @CrewBase
-class AiAgent():
-    """AiAgent crew"""
+class AiAgentCrew():
+    """AiAgentCrew for sending emails with multiple sequential tasks"""
 
-    agents: List[BaseAgent]
-    tasks: List[Task]
-
-    # Learn more about YAML configuration files here:
-    # Agents: https://docs.crewai.com/concepts/agents#yaml-configuration-recommended
-    # Tasks: https://docs.crewai.com/concepts/tasks#yaml-configuration-recommended
-    
-    # If you would like to add tools to your agents, you can learn more about it here:
-    # https://docs.crewai.com/concepts/agents#agent-tools
+    # -------------------- AGENT --------------------
     @agent
-    def researcher(self) -> Agent:
-        return Agent(
-            config=self.agents_config['researcher'], # type: ignore[index]
-            verbose=True
-        )
+    def email_agent(self) -> Agent:
+        """Agent that generates email content and sends emails"""
+        config = {
+            "role": "Email Assistant",
+            "goal": "Generate professional email subject and body, then send emails",
+            "backstory": """You are an AI assistant specialized in creating professional emails. 
+            You take minimal input from users and generate complete, well-formatted email subject and body.
+            You always preview the email to the user before sending and only send when the user confirms.""",
+            "verbose": True,
+            "allow_delegation": False
+        }
+        
+        # Set the model if specified
+        if MODEL_NAME:
+            config["model"] = MODEL_NAME
+            
+        # Set API key if provided
+        if API_KEY:
+            config["api_key"] = API_KEY
+            
+        # Only add tools if we have a sender email
+        if SENDER_EMAIL:
+            config["tools"] = [send_email]
+            
+        return Agent(**config)
 
-    @agent
-    def reporting_analyst(self) -> Agent:
-        return Agent(
-            config=self.agents_config['reporting_analyst'], # type: ignore[index]
-            verbose=True
-        )
-
-    # To learn more about structured task outputs,
-    # task dependencies, and task callbacks, check out the documentation:
-    # https://docs.crewai.com/concepts/tasks#overview-of-a-task
+    # -------------------- TASKS --------------------
     @task
-    def research_task(self) -> Task:
+    def generate_email_task(self) -> Task:
+        """Task to generate email subject and body"""
         return Task(
-            config=self.tasks_config['research_task'], # type: ignore[index]
+            description="""Based on the information provided by the user, generate a professional email with subject and body.
+            Information: {information}
+            Recipient: {recipient_email}
+            
+            Create a well-structured, professional email that includes:
+            1. A subject line
+            2. A greeting addressed to the recipient
+            3. Body content based on the information
+            4. A closing
+            
+            Format your response exactly like this:
+            SUBJECT: [Your subject line here]
+            BODY: 
+            Dear [Recipient name or title],
+            
+            [Your email content here]
+            
+            Best regards,
+            [Your name or signature]""",
+            expected_output="A professional email with subject line and body content in the specified format",
+            agent=self.email_agent()
         )
 
     @task
-    def reporting_task(self) -> Task:
+    def send_email_task(self) -> Task:
+        """Task to send the email"""
         return Task(
-            config=self.tasks_config['reporting_task'], # type: ignore[index]
-            output_file='report.md'
+            description="""Send the email to the recipient.
+            Recipient: {recipient_email}
+            
+            First, extract the subject and body from the previous task's output.
+            Then, use the send_email tool to send the email.
+            Report success or failure of the email sending process.""",
+            expected_output="Confirmation of email sending success or failure",
+            agent=self.email_agent(),
+            context=[self.generate_email_task()]
         )
 
+    # -------------------- CREW --------------------
     @crew
     def crew(self) -> Crew:
-        """Creates the AiAgent crew"""
-        # To learn how to add knowledge sources to your crew, check out the documentation:
-        # https://docs.crewai.com/concepts/knowledge#what-is-knowledge
-
+        """Creates the AiAgentCrew"""
         return Crew(
-            agents=self.agents, # Automatically created by the @agent decorator
-            tasks=self.tasks, # Automatically created by the @task decorator
+            agents=[self.email_agent()],
+            tasks=[
+                self.generate_email_task(),
+                self.send_email_task()
+            ],
             process=Process.sequential,
-            verbose=True,
-            # process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
+            verbose=2
         )
